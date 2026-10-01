@@ -301,14 +301,22 @@ export function createHostContext(options = {}) {
       flush: async () => true,
     },
     connection: {
-      rpc: {
-        handle(channel, fn) {
-          if (channel !== '/chat-enhance') throw new Error(`unexpected channel ${channel}`);
-          handler = fn;
-          return () => {
-            handler = null;
-          };
-        },
+      // The Host Connection service's request fence. The plugin registers its own
+      // route with this service, so the stub provides the fence and nothing else.
+      requestRejection: () => options.rejection,
+    },
+    webServer: {
+      /**
+       * @param route - the route the plugin registers
+       * @returns a disposer
+       */
+      register(route) {
+        if (route.kind !== 'prefix') throw new Error(`unexpected route kind ${route.kind}`);
+        if (route.path !== '/chat-enhance') throw new Error(`unexpected route path ${route.path}`);
+        handler = route.handler;
+        return () => {
+          handler = null;
+        };
       },
     },
   };
@@ -318,14 +326,61 @@ export function createHostContext(options = {}) {
     sessions,
     disposers,
     /**
-     * Invoke the Host half through the channel it registered.
+     * Invoke the Host half the way the browser does: one wire request in, one
+     * envelope out. Driving the real route — rather than the dispatch table
+     * behind it — is what makes these tests cover the contract the browser
+     * depends on.
+     *
      * @param endpoint - operation name
      * @param payload - JSON payload
      * @returns the envelope the browser would receive
      */
     async invoke(endpoint, payload) {
-      if (handler === null) throw new Error('the plugin did not register its channel handler');
-      return handler(endpoint, payload, undefined);
+      if (handler === null) throw new Error('the plugin did not register its channel route');
+      const body = JSON.stringify({ type: 'client-request', rpcId: 'test-rpc', method: endpoint, payload });
+      const listeners = new Map();
+      /**
+       * Collect listeners per event, the way a real request does: the route
+       * attaches `data` and `end` separately, and the emit below has to reach
+       * every one of them.
+       *
+       * @param type - event name
+       * @param listener - handler
+       * @returns the request, for chaining
+       */
+      const request = {
+        method: 'POST',
+        url: `/chat-enhance/${endpoint}`,
+        headers: { 'content-type': 'application/json' },
+        on(type, listener) {
+          const bucket = listeners.get(type) ?? [];
+          bucket.push(listener);
+          listeners.set(type, bucket);
+          return request;
+        },
+        destroy() {},
+      };
+      let result;
+      const response = {
+        writeHead(status) {
+          result = { status };
+        },
+        end(text) {
+          result = { ...(result ?? {}), body: text ?? '' };
+        },
+      };
+      const pending = handler(request, response);
+      queueMicrotask(() => {
+        for (const listener of listeners.get('data') ?? []) listener(Buffer.from(body));
+        for (const listener of listeners.get('end') ?? []) listener();
+      });
+      await pending;
+      if (result === undefined) throw new Error('the route never answered');
+      if (result.status !== 200) {
+        const parsed = JSON.parse(result.body);
+        return parsed.result;
+      }
+      return JSON.parse(result.body).result;
     },
   };
 }

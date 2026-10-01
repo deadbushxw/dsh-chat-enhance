@@ -265,7 +265,8 @@ The plugin depends on DSH internals that are public but not frozen:
 |---|---|
 | `conversation.chat.assistant-actions`, `conversation.input.dock`, `conversation.input.right` slots | The assistant strip and the send-only button disappear; the rest keeps working. |
 | `data-chat-anchor-key` / `data-chat-flow-kind` on transcript rows | The user-row action bar stops appearing. **It hides itself rather than misbehaving** — this is the one place the plugin touches the DOM, and it never guesses which message a row is. |
-| `Session#append`, `ctx.sessions.get/flush/list`, `ctx.connection.rpc.handle` | The Host half goes quiet; a capability probe then removes the two Host-backed buttons. |
+| `Session#append`, `ctx.sessions.get/flush/list`, `ctx.webServer.register` | The Host half goes quiet; a capability probe then disables the two Host-backed buttons and says so on hover. |
+| `ctx.connection.rpc.handle` | **Not used, and must not be.** It registers its channel on the Connection service's own context, which cannot resolve `webServer`, so it throws `cannot get property "webServer" without inject` even from inside a correctly scoped `ctx.inject` — verified against a live desktop runtime, where a direct `webServer.register` from that same scope succeeded. `lib/channel.js` registers the route itself and speaks the same wire contract. |
 | `sessions.fork({ atSeq })` cutting at the *first `turn/end` at or after* the anchor | The fork anchor rule. This is why the plugin anchors on the **previous** turn's end, not on the message's own sequence — see the comment in `lib/client.js`. |
 | `workspaces.archiveSession` / `unarchiveSession`, and the sidebar's exclusion of archived sessions | Forked siblings stop being hidden, and the sidebar fills up with them again. Nothing breaks; the plugin's own lifetime still restores anything it archived. |
 

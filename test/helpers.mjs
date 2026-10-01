@@ -111,6 +111,51 @@ export function createDom() {
 }
 
 /**
+ * Resolve a stubbed element tree the way a renderer would.
+ *
+ * The plugin renders its injected action bar into its own React root, so a test
+ * that wants to see what the bar says has to run the function components. This is
+ * the smallest thing that does that: function components are invoked, host
+ * elements keep their type and children, everything else passes through. No
+ * reconciliation and no state — the tests only read the first paint.
+ *
+ * @param element - a stubbed element, an array, or a leaf
+ * @returns the resolved tree
+ */
+export function renderTree(element) {
+  if (element === null || element === undefined) return null;
+  if (Array.isArray(element)) return element.map(renderTree);
+  if (typeof element !== 'object') return element;
+  if (typeof element.type === 'function') {
+    return renderTree(element.type({ ...(element.props ?? {}), children: element.children ?? [] }));
+  }
+  return { ...element, children: (element.children ?? []).flatMap((child) => [renderTree(child)]) };
+}
+
+/**
+ * Collect every node of one host type from a resolved tree.
+ *
+ * @param element - resolved tree
+ * @param type - host element name, e.g. `'button'`
+ * @returns the matching nodes, in tree order
+ */
+export function collectByType(element, type) {
+  const found = [];
+  const walk = (node) => {
+    if (node === null || node === undefined) return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    if (typeof node !== 'object') return;
+    if (node.type === type) found.push(node);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(element);
+  return found;
+}
+
+/**
  * Load the browser half and return its factory's exports.
  *
  * @param options - harness options
@@ -143,6 +188,24 @@ export function loadClientHalf(options = {}) {
       useMemo: (fn) => fn(),
     },
     '@deepseek-ai/dsh-client-ui-primitives': {},
+    /**
+     * The plugin mounts its user-row bar into a private React root. The stub
+     * resolves the first paint into `container.__rendered`, which is what the
+     * tests read; `unmount` clears it so a retired row can be told from a live
+     * one.
+     */
+    'react-dom/client': {
+      createRoot(container) {
+        return {
+          render(element) {
+            container.__rendered = renderTree(element);
+          },
+          unmount() {
+            container.__rendered = null;
+          },
+        };
+      },
+    },
     ...(options.modules ?? {}),
   };
   const sandbox = {

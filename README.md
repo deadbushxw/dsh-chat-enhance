@@ -16,6 +16,9 @@ session** instead of overwriting the log.
 
 ## What it does
 
+Every button is an icon with a tooltip, in the same 16px `currentColor` style as
+the transcript's own controls.
+
 Under every **user message**:
 
 | Action | What happens |
@@ -30,6 +33,7 @@ On every **answered turn**:
 
 | Action | What happens |
 |---|---|
+| **Edit** | Rewrite the answer. Forks from before the turn, rebuilds the turn in the new branch from the original user message plus your rewritten answer, and **never asks the model**. |
 | **Resend** | Same as above, using the user message that started the turn. |
 | **Continue** | Only after a truncated (`max-tokens`) or stopped (`aborted`) answer: sends a visible `Continue` instruction so the model keeps writing. Never shown for a finished turn. |
 | **Version switch** | As above. |
@@ -41,6 +45,56 @@ Beside the composer's send button:
 | **Send only** | Writes the composer text into the history as a user message **without asking the model**, then clears the composer. |
 
 The transcript's own copy, branch, and like/dislike controls are untouched.
+
+---
+
+## The sidebar keeps one entry per fork
+
+Forking normally adds a row to the sidebar, and a conversation you edit five
+times becomes six rows. This plugin hides its own forks instead: **the session
+you are in stays visible, and its siblings are archived** — DSH's own mechanism,
+the one its "Archive session" menu item uses, so nothing here touches the
+sidebar's rendering and its virtualised list never sees a row vanish underneath
+it.
+
+Switching versions moves which sibling is visible. The **family root is
+deliberately never hidden**: it is your own session rather than a fork this
+plugin made, and keeping it visible means every hidden child stays reachable from
+the version switcher.
+
+Two things follow:
+
+* The hidden sessions are also gone from search and from the workspace grouping,
+  because that is what archiving means in DSH.
+* **Removing or reloading the plugin unarchives everything it hid**, so
+  uninstalling gives the rows back rather than stranding them.
+
+If you would rather see the root hidden too, that is one constant —
+`HIDE_ROOT` in `lib/client.js` — and the trade-off is real: with the root hidden
+too, a family with every sibling archived would have no visible entry at all.
+
+---
+
+## Icon provenance
+
+The action bar uses two kinds of glyph, and they are not in the same legal
+position:
+
+| Glyph | Source |
+|---|---|
+| Edit, resend, chevrons | The SVG paths DeepSeek's own chat page renders. Copied verbatim into `lib/client.js` so the bar reads as part of the product rather than as a bolt-on. |
+| Branch | **DSH's own** `IconBranchOutline16`, imported at runtime from `@deepseek-ai/dsh-client-ui-primitives` — the same component the transcript's built-in branch button draws, so it cannot drift from it. |
+| Plus, send-only, continue | Drawn for this repository, because the official set has no equivalent. Round-capped strokes at the same 1.5 weight, so the two idioms look alike at 16px. |
+
+**If you fork this repository, read this paragraph.** The two official glyphs are
+reproduced here on the understanding that they are simple UI icons from a
+publicly served interface, and this plugin is an unofficial companion to that
+product rather than a redistribution of it. No licence text ships with them. If
+that is not a footing you are comfortable with, delete the four `filled(...)`
+constants and use DSH's own `IconEditOutline16` / `IconRefreshOutline16` /
+`IconChevronLeftOutline14` / `IconChevronRightOutline14` instead — every call
+site already takes a component, so it is a four-line change and the hand-drawn
+glyphs stay as they are.
 
 ---
 
@@ -184,6 +238,7 @@ The plugin depends on DSH internals that are public but not frozen:
 | `data-chat-anchor-key` / `data-chat-flow-kind` on transcript rows | The user-row action bar stops appearing. **It hides itself rather than misbehaving** — this is the one place the plugin touches the DOM, and it never guesses which message a row is. |
 | `Session#append`, `ctx.sessions.get/flush/list`, `ctx.connection.rpc.handle` | The Host half goes quiet; a capability probe then removes the two Host-backed buttons. |
 | `sessions.fork({ atSeq })` cutting at the *first `turn/end` at or after* the anchor | The fork anchor rule. This is why the plugin anchors on the **previous** turn's end, not on the message's own sequence — see the comment in `lib/client.js`. |
+| `workspaces.archiveSession` / `unarchiveSession`, and the sidebar's exclusion of archived sessions | Forked siblings stop being hidden, and the sidebar fills up with them again. Nothing breaks; the plugin's own lifetime still restores anything it archived. |
 
 Everything that can fail is designed to fail *quietly and partially*: a missing
 capability removes a button, never the transcript.
@@ -192,10 +247,13 @@ capability removes a button, never the transcript.
 
 ## Known limitations
 
-* **Siblings are not collapsed in the sidebar.** DSH deliberately does not
-  project session lineage into the sidebar, and hiding rows inside its
-  virtualised list risks scroll and keyboard behaviour. The design note proposes
-  a collapse control; it is not implemented.
+* **Hiding relies on DSH's archive set**, which is global and durable — so a
+  session hidden this way is also absent from search and from workspace
+  grouping. The plugin restores everything it hid when it unloads. If DSH is
+  killed while a fork is hidden, that row stays archived until the plugin is next
+  loaded **and you visit the family**: the visible root then re-hides its
+  siblings and unarchives the one you are in. Nothing is unreachable in the
+  meantime, because the family root is never hidden.
 * **The first message of a session cannot be resent or edited**, because there is
   no completed turn before it to fork from. The plugin says so instead of doing
   something surprising.
@@ -224,9 +282,12 @@ capability removes a button, never the transcript.
 | `‹x/n›` never appears | The ledger is empty for that fork point: either no fork has been made from it, or `versions.json` was deleted. |
 | Version switch shows `1/1` after manual forking | Forks made outside this plugin (the transcript's own branch button, `dsh-message-rewind`, …) are not recorded, so they are not counted. |
 | Session fails to load after an append | Should be impossible: every payload is validated against DSH's load-time rules before it is written (`lib/events.js`), and the tests cover the shapes. If it happens, the ledger can be deleted and the affected event found by its `dsh-chat-enhance-` id prefix. |
+| A forked session vanished from the sidebar and you want it back | It was archived by this plugin's hiding. Visit the family's root session: its version switcher moves you into any sibling, and doing so unarchives it. Removing the plugin also restores every session it hid. |
+| "Send only" is greyed out | The Host half did not answer its capability probe. Open Settings → Plugins and check that `dsh-chat-enhance` activated without an error; the message on hover says the same thing. |
 
 ---
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The two official icon glyphs are the exception
+discussed under [Icon provenance](#icon-provenance).

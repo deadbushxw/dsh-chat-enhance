@@ -26,6 +26,11 @@
 # it locally, or rewrite it without machine paths, before publishing it.
 /DESIGN.md
 /docs/
+# icons.md is the scratch file the official glyph paths were copied into before
+# being embedded in lib/client.js. The file itself is not a deliverable, and
+# redistributing another product's icon assets is a question this repository
+# answers explicitly rather than by accident: see README.md > "Icon provenance".
+/icons.md
 
 # --- 2. session data and anything derived from it ---------------------------
 # A DSH session log is a private transcript. Neither the zstd logs, nor the

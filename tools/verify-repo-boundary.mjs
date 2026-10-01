@@ -100,6 +100,7 @@ const FORBIDDEN_TRACKED = [
   { label: 'a local backup', test: (path) => /\.(bak|orig|rej)(-|$)/u.test(path) || /\.bak$/u.test(path) },
   { label: 'a log file', test: (path) => /\.log$/u.test(path) },
   { label: 'internal planning notes', test: (path) => /(^|\/)DESIGN\.md$/u.test(path) || /^docs\//u.test(path) },
+  { label: 'the icon scratch file', test: (path) => /(^|\/)icons\.md$/u.test(path) },
   { label: 'a session transcript', test: (path) => /\.(jsonl|zstd)$/u.test(path) },
   { label: 'a session-data directory', test: (path) => /^(sessions|fixtures|samples|exports)\//u.test(path) || /(^|\/)fixtures\/real\//u.test(path) },
 ];

@@ -122,6 +122,7 @@ plugin_manager install_bundle  <本目录或 git 地址>
 | `cordis.patch.yml` | 本 bundle 贡献的唯一一条 Loader row。 |
 | `test/` | 51 个单元与集成测试。**全部为手写合成数据。** |
 | `tools/verify-repo-boundary.mjs` | 下节描述的检查脚本。 |
+| `tools/sync-profile.mjs` | 把工作区复制进 profile 的已安装副本，两边仍不一致就非零退出。见[改这个插件](#改这个插件)。 |
 
 ```bash
 npm test                 # node --test test/*.test.mjs
@@ -184,6 +185,28 @@ npm run verify-boundary  # 这个仓库会发布出去什么？
 
 ---
 
+## 改这个插件
+
+`plugin_manager install_bundle` 是以**硬链接**树把目录依赖装进 profile 的。
+硬链接共享 inode，所以在原文件上**就地**改会同步到已安装副本——但几乎所有写文件的工具
+（编辑器、格式化器、任何「写临时文件再改名覆盖」的脚本）都会**换掉 inode**。
+从那一刻起两份副本再无关系：源码继续走，profile 继续发旧构建，而且**任何地方都不会报错**。
+症状不是错误，而是界面悄悄不变。
+
+所以改完先让两边对齐：
+
+```bash
+node tools/sync-profile.mjs "$DSH_HOME/profiles/<profile>"
+```
+
+它按 `package.json` 的 `files` 逐项复制，复制完再读回来比对，有任何不一致就非零退出。然后：
+
+* **浏览器半侧**由 DSH 自己的 client HMR 接管：已安装文件 mtime 一变，约 0.5 秒后自动换掉，不用重启、不用刷新页面；
+* **宿主半侧**必须重启 DSH：Node 按解析后的 URL 缓存 ES 模块，加载器不会重新求值已经 import 过的模块。
+  而**首次加载失败**的那个模块会一直以「失败」被缓存——这就是修好宿主半侧总要付一次重启的原因。
+
+---
+
 ## 兼容性
 
 在 DSH `0.2.0-rc.2` / Windows 11 / profile `desktop` 上验证。
@@ -225,6 +248,7 @@ npm run verify-boundary  # 这个仓库会发布出去什么？
 | 用户消息下没有按钮 | 会话行没能对应到某条消息。看浏览器控制台里的 `dsh-chat-enhance`；插件宁可隐藏也不动错行。 |
 | 提示「宿主半侧未就绪」 | `/chat-enhance` 通道没注册——重装 bundle，或检查是否有别的插件失败拖垮了整棵树。 |
 | 「仅发送」是灰的 | 宿主半侧的能力探测没通过。到「设置 → 插件」看 `dsh-chat-enhance` 是否无错误激活；悬浮提示说的是同一件事。 |
+| 改了代码但界面没变 | profile 里的已安装副本是旧的——见[改这个插件](#改这个插件)。跑 `node tools/sync-profile.mjs <profile>`；若改的是宿主半侧，再重启一次 DSH。 |
 | `‹x/n›` 从不出现 | 该切点的索引为空：要么没从这里分叉过，要么 `versions.json` 被删了。 |
 | 手动分叉后版本条仍是 `1/1` | 不是本插件做的分叉（会话记录自带的分支按钮、`dsh-message-rewind` 等）不会被记录，因此不计入。 |
 | 某个分叉从侧边栏消失了，想找回来 | 是本插件的隐藏归档了它。访问该族的根会话，用版本切换器切进任意兄弟即可（切换会顺带解除归档）。卸载插件也会归还它隐藏过的全部会话。 |

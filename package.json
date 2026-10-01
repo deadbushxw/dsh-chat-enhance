@@ -32,7 +32,8 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "verify-boundary": "node tools/verify-repo-boundary.mjs"
+    "verify-boundary": "node tools/verify-repo-boundary.mjs",
+    "sync-profile": "node tools/sync-profile.mjs"
   },
   "dsh": {
     "bundle": {

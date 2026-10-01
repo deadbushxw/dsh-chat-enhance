@@ -148,6 +148,7 @@ owns.
 | `cordis.patch.yml` | The one Loader row this bundle contributes. |
 | `test/` | 51 unit and integration tests. **All fixtures are synthetic.** |
 | `tools/verify-repo-boundary.mjs` | The check described below. |
+| `tools/sync-profile.mjs` | Copies the working tree into a profile's installed copy, and fails if the two still differ. See [Working on this plugin](#working-on-this-plugin). |
 
 ```bash
 npm test                 # node --test test/*.test.mjs
@@ -226,6 +227,34 @@ moment you click.
 
 ---
 
+## Working on this plugin
+
+`plugin_manager install_bundle` installs a directory dependency as a tree of
+**hard links**. A hard link shares an inode, so a plain in-place edit of the
+source reaches the installed copy — but nearly every tool that writes a file (an
+editor, a formatter, a script doing write-temp-then-rename) **replaces the
+inode**. From that moment the two copies are unrelated: the source moves on, the
+profile keeps serving the old build, and nothing anywhere reports a problem. The
+symptom is not an error — it is the UI quietly not changing.
+
+So after editing, put the working tree back in step:
+
+```bash
+node tools/sync-profile.mjs "$DSH_HOME/profiles/<profile>"
+```
+
+It copies exactly the paths `package.json` lists under `files`, re-reads them
+afterwards, and fails if anything still differs. Then:
+
+* the **browser half** is picked up by DSH's own client HMR about half a second
+  after the installed file's mtime changes — no restart, no page refresh;
+* the **Host half** needs a DSH restart, because Node caches ES modules by
+  resolved URL and the loader never re-evaluates one it has already imported. A
+  module first loaded during a *failed* activation stays cached as that failure,
+  which is why fixing the Host half always costs one restart.
+
+---
+
 ## Compatibility
 
 Verified against DSH `0.2.0-rc.2` on Windows 11, profile `desktop`.
@@ -284,6 +313,7 @@ capability removes a button, never the transcript.
 | Session fails to load after an append | Should be impossible: every payload is validated against DSH's load-time rules before it is written (`lib/events.js`), and the tests cover the shapes. If it happens, the ledger can be deleted and the affected event found by its `dsh-chat-enhance-` id prefix. |
 | A forked session vanished from the sidebar and you want it back | It was archived by this plugin's hiding. Visit the family's root session: its version switcher moves you into any sibling, and doing so unarchives it. Removing the plugin also restores every session it hid. |
 | "Send only" is greyed out | The Host half did not answer its capability probe. Open Settings → Plugins and check that `dsh-chat-enhance` activated without an error; the message on hover says the same thing. |
+| I edited the code and the UI did not change | The profile's installed copy is stale — see [Working on this plugin](#working-on-this-plugin). Run `node tools/sync-profile.mjs <profile>`, then restart DSH if it was the Host half. |
 
 ---
 

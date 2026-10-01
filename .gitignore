@@ -1,0 +1,113 @@
+# =============================================================================
+# dsh-chat-enhance - what must never enter this public repository
+# =============================================================================
+#
+# The rule this file enforces, in one sentence: the published tree contains
+# source code, tests, tooling and documentation, and nothing else.
+#
+# This plugin is unusual in one respect that shapes the rules below. It rewrites
+# and extends chat history, so the natural way to test it is to point it at a
+# real session log - and a real session log is a transcript of somebody's
+# private conversations, including whatever they pasted into it. Therefore:
+#
+#   * every fixture in test/ is SYNTHETIC, written by hand for this repository;
+#   * nothing copied out of %DSH_HOME%\sessions\ is ever committed;
+#   * the directories that would receive such a copy are the first thing
+#     blocked below.
+#
+# `npm run verify-boundary` re-checks the tracked set against these rules and
+# fails on a local absolute path, a credential, or a real session log that got
+# past them. Run it before every push; a green run is the evidence that this
+# file is complete.
+
+# --- 1. internal planning notes ---------------------------------------------
+# DESIGN.md was written on one specific machine, so it quotes that machine's
+# paths and session ids. It is the working document, not the deliverable. Keep
+# it locally, or rewrite it without machine paths, before publishing it.
+/DESIGN.md
+/docs/
+
+# --- 2. session data and anything derived from it ---------------------------
+# A DSH session log is a private transcript. Neither the zstd logs, nor the
+# uncompressed jsonl, nor a de-compressed export, nor a "small sample" cut out
+# of one belongs in a public commit.
+*.jsonl
+*.jsonl.zstd
+*.zstd
+/sessions/
+/fixtures/
+/test/fixtures/real/
+/samples/
+/exports/
+# The plugin's own version index and truncation ledger are runtime state that
+# happens to live next to the code while developing. It is a cache: it can be
+# rebuilt from the session logs and must not be published.
+/plugin-data/
+/versions.json
+/truncations.json
+
+# --- 3. runtime state --------------------------------------------------------
+# The plugin writes its configuration under
+# <DSH_HOME>/plugin-data/dsh-chat-enhance/, outside any clone. These patterns
+# are a second line of defence for a hand-copied file.
+/config.json
+/config.local.json
+/settings.json
+/secrets.json
+*.log
+npm-debug.log*
+*.tmp
+*.pid
+
+# --- 4. dependencies, builds, lockfiles -------------------------------------
+# Installation is owned by DSH's `install_bundle` (pnpm). A second, npm-authored
+# lockfile here would only describe a different resolver and create drift.
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+.npm/
+.pnpm-store/
+coverage/
+dist/
+build/
+*.tsbuildinfo
+
+# --- 5. credentials and local environment ------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+.credentials.yaml
+credentials.json
+secrets.yaml
+# DSH itself keeps credentials at <DSH_HOME>/.credentials.yaml; if a clone is
+# ever placed inside DSH_HOME, this keeps that file out even by accident.
+/.credentials*
+/auth.json
+
+# --- 6. editor and OS noise ---------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# --- 7. local scratch, backups and rollback material -------------------------
+# Profile backups and rollback output produced while installing the bundle.
+*.bak
+*.bak-*
+*.orig
+*.rej
+/.dsh-tmp/
+/tmp/
+/scratch/
+/scratchpad/

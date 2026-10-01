@@ -1,0 +1,28 @@
+# Attributes that keep the published tree byte-stable for every clone.
+#
+# Everything in this repository is UTF-8 text, so a single normalisation rule is
+# enough; the per-extension lines below exist to make the intent explicit and to
+# keep a future binary asset from being mangled by the catch-all.
+#
+# Line endings are normalised to LF in the repository. Nothing here depends on
+# CRLF, so no extension is checked out with CRLF.
+* text=auto eol=lf
+
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+
+# Binary assets: never diff, never convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.webp binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.zip binary

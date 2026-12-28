@@ -2,7 +2,7 @@
 
 A Host + Client chat enhancement plugin for **DeepSeek Harness (DSH) `0.4.0-rc.1+`**, built on official DSH UI slots and session APIs.
 
-See [README.zh.md](./README.zh.md) for the Chinese guide and [DESIGN.md](./DESIGN.md) for architecture details.
+See [README.zh.md](./README.zh.md) for the Chinese guide.
 
 ## Features
 

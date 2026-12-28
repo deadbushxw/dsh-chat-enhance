@@ -1,13 +1,6 @@
-# dsh-chat-enhance - the Loader rows this bundle contributes.
+# dsh-chat-enhance — the Loader rows this bundle contributes.
 #
-# This file is the whole reason the package is installable as a bundle: DSH reads
-# `dsh.bundle.patch` from package.json, applies these rows to the active profile,
-# and then loads the package by name. Install it with the in-app Plugins page or
-# with `plugin_manager install_bundle`; never hand-edit the profile's own patch.
-#
-# There is no `config:` block because this plugin declares no Config schema. Its
-# behaviour is not deployment-tunable: every limit it needs is either derived from
-# the session it is looking at or fixed by the DSH APIs it calls.
+# One Host row plus its Client half (declared by `dsh.client` in package.json).
 - insert:
     - id: dsh-chat-enhance
       name: 'dsh-chat-enhance'

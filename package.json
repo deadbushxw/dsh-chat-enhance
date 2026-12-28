@@ -1,9 +1,9 @@
 {
   "name": "dsh-chat-enhance",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "DSH plugin: edit, resend, branch and continue any chat message, with every edit kept as a real forked session instead of an overwritten log.",
+  "description": "DSH 0.4+ Host + Client plugin: non-destructive message editing, multimodal resend, version tree switching, seamless continuation, fake AI reply, send-only mode, user-area branching, and double-Enter anti-accidental-send guard.",
   "license": "MIT",
   "keywords": [
     "dsh",
@@ -11,9 +11,10 @@
     "plugin",
     "chat",
     "edit-message",
+    "resend",
     "branch",
-    "regenerate",
-    "fork"
+    "continue",
+    "version-tree"
   ],
   "engines": {
     "node": ">=20"
@@ -21,19 +22,20 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",
+    "locale",
     "cordis.patch.yml",
     "README.md",
     "README.zh.md",
+    "DESIGN.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "verify-boundary": "node tools/verify-repo-boundary.mjs",
-    "sync-profile": "node tools/sync-profile.mjs"
+    "test": "node --test test/*.test.mjs"
   },
   "dsh": {
     "bundle": {

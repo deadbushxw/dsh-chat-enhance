@@ -170,6 +170,31 @@ test('the fence runs first, and fails closed without one', async () => {
   const third = fakeResponse();
   await throwing(fakeRequest({ body: envelope('hello') }), third.response);
   assert.equal(third.record.status, 403);
+
+  // DSH 0.4+: WebServer authorizes first and passes the admitted Peer as arg 3.
+  const admitted = fakeResponse();
+  await noFence(fakeRequest({ body: envelope('hello') }), admitted.response, {
+    principal: { kind: 'owner' },
+    signal: new AbortController().signal,
+  });
+  assert.equal(admitted.record.status, 200);
+  assert.equal(JSON.parse(admitted.record.body).result.ok, true);
+
+  const abortedController = new AbortController();
+  abortedController.abort();
+  const aborted = fakeResponse();
+  await noFence(fakeRequest({ body: envelope('hello') }), aborted.response, {
+    principal: { kind: 'owner' },
+    signal: abortedController.signal,
+  });
+  assert.equal(aborted.record.status, 401);
+
+  const nonOwner = fakeResponse();
+  await noFence(fakeRequest({ body: envelope('hello') }), nonOwner.response, {
+    principal: { kind: 'guest' },
+    signal: new AbortController().signal,
+  });
+  assert.equal(nonOwner.record.status, 403);
 });
 
 test('malformed transport is refused before any operation runs', async () => {
